@@ -53,12 +53,12 @@ services:
 
   web:
     image: ghcr.io/mastodon/mastodon:v4.6.0
-    # Provision the database before booting Puma. `db:prepare` is idempotent:
-    # it creates mastodon_production if missing, loads the schema on first run,
-    # and applies pending migrations thereafter. This replaces the external
-    # shipyard.init hook, which did not run -- the logs show the web/sidekiq
-    # services crash-looping on "database mastodon_production does not exist".
-    command: bash -c "bundle exec rails db:prepare && bundle exec puma -C config/puma.rb"
+    # Mastodon's official web command. Migrations are handled by the shipyard.init
+    # hook below (runs before the container starts on Shipyard). Do NOT prepend
+    # `bundle exec rails db:prepare` here: on Shipyard's read-only image that extra
+    # bundle invocation tries to rewrite Gemfile.lock and exits non-zero, so the
+    # `&&` short-circuits and Puma never starts → web crash-loops → health timeout.
+    command: bundle exec puma -C config/puma.rb
     restart: always
     environment:
       <<: *mastodon-env
